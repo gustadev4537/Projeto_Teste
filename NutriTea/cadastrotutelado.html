@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cadastrar pessoa assistida - NutriTea</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <div class="header-title">NutriTea</div>
+    <a href="principal.html" style="color:white">Voltar</a>
+  </header>
+  <main class="main-container">
+    <h2 class="section-title">Cadastrar pessoa assistida</h2>
+    <div class="card">
+      <form id="cadastro">
+        <div class="form-group">
+          <label for="nome">Nome</label>
+          <input id="nome" maxlength="255" required>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="nascimento">Data de nascimento</label>
+            <input id="nascimento" type="date" required>
+          </div>
+          <div class="form-group">
+            <label for="sexo">Sexo</label>
+            <select id="sexo" required>
+              <option value="">Selecione</option>
+              <option value="M">Masculino</option>
+              <option value="F">Feminino</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="nivel">Nível de suporte TEA</label>
+          <select id="nivel" required>
+            <option value="1">Nível 1</option>
+            <option value="2">Nível 2</option>
+            <option value="3">Nível 3</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="preferencias">Preferências / aversões iniciais</label>
+          <textarea id="preferencias" maxlength="2000" rows="3"></textarea>
+        </div>
+        <p id="mensagem" class="form-message"></p>
+        <button type="submit" class="btn-action">Salvar perfil</button>
+      </form>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module">
+    import { requireUser,getSupabase } from './js/migration/supabase-client.js';
+    await requireUser();
+    const db=getSupabase();
+    const form=document.getElementById('cadastro');
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      const msg=document.getElementById('mensagem');
+      try{
+        const {data:{user}}=await db.auth.getUser();
+        const {data:tutor,error:tutorError}=await db.from('tutor').select('id_tutor').eq('user_id',user.id).single();
+        if(tutorError)throw tutorError;
+        const {data:tutelado,error}=await db.from('tutelado').insert({nome:nome.value.trim(),data_nascimento:nascimento.value,sexo:sexo.value,nivel_suporte:Number(nivel.value),preferencias:preferencias.value.trim()}).select('id_tutelado').single();
+        if(error)throw error;
+        const {error:vinculoError}=await db.from('tutela').insert({id_tutor:tutor.id_tutor,id_tutelado:tutelado.id_tutelado});
+        if(vinculoError)throw vinculoError;
+        msg.textContent='Pessoa assistida cadastrada.';
+        setTimeout(()=>location.href='principal.html',700);
+      }catch(error){
+        msg.textContent=error.message;
+        msg.className='form-message form-message-error';
+      }
+    });
+  </script>
+</body>
+</html>
