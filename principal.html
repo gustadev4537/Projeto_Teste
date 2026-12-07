@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Painel - NutriTea</title><link rel="stylesheet" href="css/style.css"><link rel="manifest" href="manifest.json"></head>
+<body>
+<header><div class="header-title">NutriTea</div><div id="headerUser"></div></header>
+<main class="main-container"><h2 class="section-title">Painel de Acompanhamento</h2>
+<div class="welcome-card"><div id="tutelados"></div><div class="actions-grid">
+<button class="btn-action" onclick="location.href='registrar_refeicao.html'">🍽️ Registrar Refeição</button>
+<button class="btn-action" onclick="location.href='analisar_refeicao.html'">📷 Analisar refeição com IA</button>
+<button class="btn-secondary" onclick="location.href='historico.html'">📜 Histórico</button>
+<button class="btn-action" onclick="location.href='relatorios.html'">📊 Relatórios</button>
+<button class="btn-secondary" onclick="location.href='cadastrar_alimento.html'">🍎 Cadastrar Alimento</button>
+<button class="btn-secondary" onclick="location.href='cadastrotutelado.html'">👤 Cadastrar Tutelado</button>
+<button id="logout" class="btn-outline">🚪 Sair</button></div></div>
+<div class="disclaimer-banner">O NutriTea auxilia no mapeamento sensorial e nutricional, mas não substitui profissionais de saúde.</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script type="module">
+import { requireUser, getSupabase } from './js/migration/supabase-client.js';
+import { logout } from './js/migration/auth.js';
+const user=await requireUser();
+const db=getSupabase();
+const {data:tutor}=await db.from('tutor').select('*').eq('user_id',user.id).maybeSingle();
+document.getElementById('headerUser').textContent=tutor?.nome?'Olá, '+tutor.nome:'';
+const {data:tutelados}=await db.from('tutelado').select('*, tutela!inner(id_tutor)').eq('tutela.id_tutor',tutor?.id_tutor);
+const alvo=document.getElementById('tutelados');
+if(!tutelados?.length) alvo.innerHTML='<p>Cadastre uma pessoa assistida para começar.</p>'; else alvo.innerHTML='<select id="selectTutelado">'+tutelados.map(t=>`<option value="${t.id_tutelado}">${t.nome}</option>`).join('')+'</select>';
+document.getElementById('logout').addEventListener('click',logout);
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+</script></body></html>

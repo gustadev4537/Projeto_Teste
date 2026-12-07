@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - NutriTea</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+<header>
+  <div class="header-title">NutriTea</div>
+</header>
+<main class="main-container">
+  <h2 class="section-title">Acesse sua conta</h2>
+  <div class="welcome-card">
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="username" required>
+      </div>
+      <div class="form-group">
+        <label for="senha">Senha</label>
+        <input id="senha" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <p id="mensagem" role="alert" class="form-message form-message-error"></p>
+      <div class="actions-grid">
+        <button type="submit" class="btn-action">Entrar</button>
+        <a class="btn-secondary" href="cadastrodeusuario.html">Cadastrar-se</a>
+      </div>
+    </form>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script type="module">
+  import { login } from './js/migration/auth.js';
+  import { currentUser } from './js/migration/supabase-client.js';
+  if(await currentUser()) location.href='principal.html';
+  const form=document.getElementById('loginForm');
+  form.addEventListener('submit',async event=>{event.preventDefault();const msg=document.getElementById('mensagem');msg.textContent='';try{await login(form.email.value.trim(),form.password.value);location.href='principal.html';}catch(error){msg.textContent=error.message||'Não foi possível entrar.';}});
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+</script>
+</body>
+</html>

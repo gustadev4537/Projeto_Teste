@@ -1,0 +1,23 @@
+{
+  "name": "NutriTea",
+  "short_name": "NutriTea",
+  "description": "Mapeamento Sensorial-Nutricional para Pessoas com TEA",
+  "start_url": "./principal.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f6",
+  "theme_color": "#89CFF0",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "img/Gemini_Generated_Image_oeneijoeneijoene.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "img/Gemini_Generated_Image_oeneijoeneijoene.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
