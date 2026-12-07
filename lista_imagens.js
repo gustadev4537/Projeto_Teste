@@ -20,7 +20,7 @@ foreach ($alimentos as $a) { if (urlImagemAlimento($a['nome'])) $com_foto++; }
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Imagens dos alimentos</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header><div class="header-title">NutriTea</div><a href="principal.php" style="color:white;">Voltar</a></header>
