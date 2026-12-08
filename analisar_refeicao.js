@@ -1,148 +1,132 @@
-<?php
-require 'seguranca.php';
-iniciarSessaoSegura();
-require 'conexao.php';
-require 'nutrientes.php';
+(function () {
+  const form = document.getElementById('meal-form');
+  if (!form) return;
 
-if (!isset($_SESSION['id_Tutor'])) {
-    header('Location: Login.php');
-    exit;
-}
+  const status = document.getElementById('analysis-status');
+  const result = document.getElementById('analysis-result');
+  const fileInput = document.getElementById('foto');
+  const descriptionInput = document.getElementById('descricao');
+  const nameInput = document.getElementById('food-name');
+  const portionInput = document.getElementById('portion-g');
+  const nutrientList = document.getElementById('nutrient-list');
+  const config = JSON.parse(document.getElementById('nutrient-config').textContent);
+  let analysisToken = '';
+  let originalPortion = 0;
+  let nutrients = {};
 
-function e($texto) {
-    return htmlspecialchars((string)$texto, ENT_QUOTES, 'UTF-8');
-}
+  function clearAnalysis() {
+    analysisToken = '';
+    result.hidden = true;
+  }
 
-$id_tutor = (int)$_SESSION['id_Tutor'];
-$stmt = $pdo->prepare("
-    SELECT t.id_Tutelado, t.nome
-    FROM Tutelado t
-    JOIN Tutela tl ON tl.id_Tutelado = t.id_Tutelado
-    WHERE tl.id_Tutor = ?
-    ORDER BY t.nome
-");
-$stmt->execute([$id_tutor]);
-$tutelados = $stmt->fetchAll(PDO::FETCH_ASSOC);
+  function showStatus(message, isError) {
+    status.textContent = message;
+    status.classList.toggle('is-error', Boolean(isError));
+  }
 
-$ids_permitidos = array_map('intval', array_column($tutelados, 'id_Tutelado'));
-$id_tutelado = (int)($_GET['id_tutelado'] ?? 0);
-if (!in_array($id_tutelado, $ids_permitidos, true)) {
-    $id_tutelado = $ids_permitidos[0] ?? 0;
-}
+  function renderNutrients() {
+    nutrientList.replaceChildren();
+    const portion = Number(portionInput.value);
+    config.forEach(function (item) {
+      const term = document.createElement('dt');
+      const value = document.createElement('dd');
+      const perServing = nutrients[item.chave];
+      term.textContent = item.rotulo;
+      if (perServing === null || perServing === undefined || !originalPortion || !portion) {
+        value.textContent = 'Não estimado';
+      } else {
+        const adjusted = Number(perServing) * portion / originalPortion;
+        value.textContent = adjusted.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' ' + item.unidade;
+      }
+      nutrientList.append(term, value);
+    });
+  }
 
-$agora = new DateTimeImmutable('now', new DateTimeZone('America/Sao_Paulo'));
-$nutrientes_config = [];
-foreach (nutrientes() as $chave => $nutriente) {
-    $nutrientes_config[] = [
-        'chave' => $chave,
-        'rotulo' => $nutriente['rotulo'],
-        'unidade' => $nutriente['un'],
-        'grupo' => $nutriente['grupo'],
-    ];
-}
-?>
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Analisar refeição - NutriTea</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <header>
-    <div class="header-title">NutriTea</div>
-    <a href="principal.php?id_tutelado=<?= $id_tutelado ?>" style="color:white; text-decoration:none;">Voltar</a>
-  </header>
+  fileInput.addEventListener('change', clearAnalysis);
+  descriptionInput.addEventListener('input', clearAnalysis);
+  portionInput.addEventListener('input', renderNutrients);
 
-  <main class="main-container">
-    <h2 class="section-title">Analisar refeição</h2>
+  form.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    clearAnalysis();
 
-    <?php if (!$tutelados): ?>
-      <div class="card">
-        <p>Cadastre uma pessoa assistida antes de registrar uma refeição.</p>
-        <p><a href="cadastrotutelado.php">Cadastrar tutelado</a></p>
-      </div>
-    <?php else: ?>
-      <div class="card">
-        <p class="ai-intro">Envie uma foto ou descreva o que foi consumido. A estimativa pode ser revisada antes de salvar.</p>
-        <form id="meal-form" enctype="multipart/form-data">
-          <input type="hidden" id="csrf-token" value="<?= e(tokenCsrf()) ?>">
+    if (!fileInput.files.length && !descriptionInput.value.trim()) {
+      showStatus('Envie uma foto ou descreva a refeição.', true);
+      return;
+    }
 
-          <div class="form-group">
-            <label for="id_tutelado">Pessoa assistida</label>
-            <select id="id_tutelado" name="id_tutelado" required>
-              <?php foreach ($tutelados as $t): ?>
-                <option value="<?= (int)$t['id_Tutelado'] ?>" <?= (int)$t['id_Tutelado'] === $id_tutelado ? 'selected' : '' ?>>
-                  <?= e($t['nome']) ?>
-                </option>
-              <?php endforeach; ?>
-            </select>
-          </div>
+    const button = document.getElementById('analyze-button');
+    button.disabled = true;
+    showStatus('Analisando a refeição. Isso pode levar alguns segundos...', false);
 
-          <div class="form-group">
-            <label for="foto">Foto da refeição</label>
-            <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp">
-            <small>JPG, PNG ou WebP, até 5 MB. Se a porção ou quantidade não estiver clara, informe abaixo.</small>
-          </div>
+    try {
+      const data = new FormData(form);
+      data.append('action', 'analisar');
+      const response = await fetch('https://your-supabase-edge-function-url/analisar_refeicao_api', {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': document.getElementById('csrf-token').value },
+        body: data
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.erro || 'Não foi possível analisar a refeição.');
 
-          <div class="form-group">
-            <label for="descricao">Descrição ou quantidade (opcional quando enviar uma foto)</label>
-            <textarea id="descricao" name="descricao" maxlength="500" rows="3"
-              placeholder="Ex.: 5 biscoitos cream cracker; ou arroz, feijão e frango, uma porção média"></textarea>
-          </div>
+      analysisToken = payload.token;
+      originalPortion = Number(payload.porcao_g);
+      nutrients = payload.nutrientes || {};
+      nameInput.value = payload.alimento;
+      portionInput.value = Math.round(originalPortion);
+      document.getElementById('estimate-note').textContent =
+        payload.observacao || 'Estimativa feita a partir da imagem e/ou descrição enviada.';
+      document.getElementById('confidence').textContent = payload.confianca !== null
+        && payload.confianca !== undefined
+        && Number.isFinite(Number(payload.confianca))
+        ? 'Confiança estimada pela IA: ' + Math.round(Number(payload.confianca) * 100) + '%'
+        : 'A IA não informou um nível de confiança.';
+      renderNutrients();
+      result.hidden = false;
+      showStatus('Revise o nome e a porção estimada antes de salvar.', false);
+      result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (error) {
+      showStatus(error.message || 'Não foi possível analisar a refeição.', true);
+    } finally {
+      button.disabled = false;
+    }
+  });
 
-          <div class="grid-2">
-            <div class="form-group">
-              <label for="data">Data da refeição</label>
-              <input type="date" id="data" name="data" value="<?= e($agora->format('Y-m-d')) ?>" required>
-            </div>
-            <div class="form-group">
-              <label for="hora">Horário</label>
-              <input type="time" id="hora" name="hora" value="<?= e($agora->format('H:i')) ?>" required>
-            </div>
-          </div>
+  document.getElementById('save-button').addEventListener('click', async function () {
+    if (!analysisToken) {
+      showStatus('Faça uma nova análise antes de salvar.', true);
+      return;
+    }
 
-          <div class="form-group">
-            <label for="reacao">Reação</label>
-            <select id="reacao" name="reacao" required>
-              <option value="Aceitou">Aceitou totalmente</option>
-              <option value="Parcial">Aceitou parcialmente</option>
-              <option value="Recusa">Recusou</option>
-            </select>
-          </div>
+    const button = this;
+    button.disabled = true;
+    showStatus('Salvando no histórico...', false);
 
-          <button type="submit" class="btn-action" id="analyze-button">Analisar refeição</button>
-        </form>
-
-        <p id="analysis-status" class="ai-status" role="status" aria-live="polite"></p>
-      </div>
-
-      <section id="analysis-result" class="card ai-result" hidden aria-labelledby="result-title">
-        <h2 id="result-title">Estimativa nutricional</h2>
-        <p id="estimate-note" class="ai-disclaimer"></p>
-
-        <div class="form-group">
-          <label for="food-name">Alimento ou refeição (pode editar)</label>
-          <input type="text" id="food-name" maxlength="255">
-        </div>
-
-        <div class="form-group">
-          <label for="portion-g">Porção estimada (gramas; pode editar)</label>
-          <input type="number" id="portion-g" min="1" max="4000" step="1">
-        </div>
-
-        <p id="confidence" class="ai-confidence"></p>
-        <dl id="nutrient-list" class="ai-nutrients"></dl>
-        <button type="button" class="btn-action" id="save-button">Salvar no histórico</button>
-      </section>
-    <?php endif; ?>
-
-    <p class="ai-privacy">As fotos são enviadas ao Gemini configurado no servidor para análise e não são armazenadas pelo NutriTea. Os valores são aproximados, podem conter erros e não substituem avaliação de nutricionista.</p>
-  </main>
-
-  <script type="application/json" id="nutrient-config"><?= json_encode($nutrientes_config, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
-  <script src="js/analisar_refeicao.js"></script>
-  <script src="js/acessibilidade.js"></script>
-</body>
-</html>
+    try {
+      const response = await fetch('https://your-supabase-edge-function-url/analisar_refeicao_api', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': document.getElementById('csrf-token').value
+        },
+        body: JSON.stringify({
+          action: 'salvar',
+          analysis_token: analysisToken,
+          alimento: nameInput.value.trim(),
+          porcao_g: portionInput.value,
+          id_tutelado: document.getElementById('id_tutelado').value,
+          data: document.getElementById('data').value,
+          hora: document.getElementById('hora').value,
+          reacao: document.getElementById('reacao').value
+        })
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.erro || 'Não foi possível salvar no histórico.');
+      window.location.href = payload.redirect;
+    } catch (error) {
+      showStatus(error.message || 'Não foi possível salvar no histórico.', true);
+      button.disabled = false;
+    }
+  });
+})();
