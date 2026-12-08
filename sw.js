@@ -1,6 +1,6 @@
 const CACHE_NAME = 'nutritea-v3';
 const STATIC_ASSETS = [
-  './css/style.css',
+  '.style.css',
   './js/acessibilidade.js',
   './manifest.json',
   './img/Gemini_Generated_Image_oeneijoeneijoene.png'
