@@ -38,7 +38,7 @@ $situacoes = [
 <head>
     <meta charset="UTF-8">
     <title>Teste do Motor Sensorial</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="main-container">
