@@ -413,7 +413,7 @@ $sugestoes = array_slice($sugestoes, 0, 4);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Relatório Técnico - NutriTea</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="style.css">
     <style>
       .rolagem { overflow-x: auto; }
       @media print {
