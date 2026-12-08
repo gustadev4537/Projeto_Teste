@@ -1,6 +1,6 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-config.js';
 
-export const supabaseConfigured = !SUPABASE_URL.includes('SEU-PROJETO') && !SUPABASE_ANON_KEY.includes('SUA_CHAVE');
+export const supabaseConfigured = !SUPABASE_URL.includes('https://hfbuqnemyzwvqbgnzaof.supabase.co';) && !SUPABASE_ANON_KEY.includes('sb_publishable_roZ2hH-aXwn4g4EnpV83Ow_-bRSDp6j');
 
 let client = null;
 export function getSupabase() {
